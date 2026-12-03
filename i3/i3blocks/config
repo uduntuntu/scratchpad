@@ -1,7 +1,7 @@
 # ~/.config/i3blocks/config
 [media]
 command=$HOME/.local/bin/mpris-status
-interval=1
+interval=15
 
 [battery]
 command=/usr/share/i3blocks/battery
@@ -33,6 +33,6 @@ interval=30
 
 [time]
 command=date '+<b>%H:%M:%S</b>'
-interval=30
 color=#39FF14
 markup=pango
+interval=1
