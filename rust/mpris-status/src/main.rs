@@ -1,8 +1,12 @@
+//! Displays the current media playback status through MPRIS.
+//!
+//! Designed to provide status information for i3blocks.
+
 use mpris::{PlaybackStatus, PlayerFinder};
 use std::error::Error;
 use std::time::Duration;
 
-fn format_duration(duration: Duration) -> String {
+fn format_playback_time(duration: Duration) -> String {
     let seconds = duration.as_secs();
     let hours = seconds / 3600;
     let minutes = (seconds % 3600) / 60;
@@ -30,12 +34,12 @@ fn main() -> Result<(), Box<dyn Error>> {
 
         let position = player
             .get_position()
-            .map(format_duration)
+            .map(format_playback_time)
             .unwrap_or_else(|_| "--:--".to_string());
 
         let length = metadata
             .length()
-            .map(format_duration)
+            .map(format_playback_time)
             .unwrap_or_else(|| "--:--".to_string());
 
         println!("{status} {title} · {position} ({length})");
