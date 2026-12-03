@@ -1,4 +1,11 @@
 # ~/.config/i3blocks/config
+[media]
+command=$HOME/.local/bin/mpris-status
+interval=1
+
+[battery]
+command=/usr/share/i3blocks/battery
+interval=30
 
 [volume]
 command=amixer get Master | awk -F'[][]' 'END{ print "🔊 " $2 }'
@@ -25,9 +32,7 @@ command=free -h | awk '/Mem:/ {print "MEM: " $3 "/" $2}'
 interval=30
 
 [time]
-command=date '+%H:%M'
+command=date '+<b>%H:%M:%S</b>'
 interval=30
-
-[battery]
-command=/usr/share/i3blocks/battery
-interval=30
+color=#39FF14
+markup=pango
