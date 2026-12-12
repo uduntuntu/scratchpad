@@ -1,6 +1,7 @@
 mod catalog;
 mod command;
 mod distribution;
+mod installation;
 mod xen;
 
 use command::CommandRunner;
@@ -149,18 +150,19 @@ fn main() -> io::Result<()> {
         println!("\nXen services: {}", xen::service_status(&runner)?);
 
         println!("\n[1] Manage machines");
-        println!("[2] Create machine (TODO)");
-        println!("[3] Installation images (TODO)");
+        println!("[2] Create Kali HVM");
+        println!("[3] Acquire and verify Kali installation image");
         println!("[4] Manage networks (TODO)");
         println!("[5] Manage Xen services");
         println!("[Q] Quit");
 
         let result = match prompt("\nSelection: ")?.to_lowercase().as_str() {
             "1" => manage_domains(&runner),
+            "2" => installation::create_kali(&runner),
             "3" => distribution::kali_weekly(&runner).map(|_| ()),
             "5" => manage_services(&runner),
 
-            "2" | "4" => {
+            "4" => {
                 println!("Not implemented");
                 Ok(())
             }

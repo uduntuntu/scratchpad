@@ -1,33 +1,9 @@
-use crate::{
-    command::CommandRunner,
-    distribution,
-    xen,
-};
+use crate::{command::CommandRunner, distribution, prompt, xen};
 
-use std::{
-    fs,
-    io::{self, Write},
-    path::Path,
-};
+use std::{fs, io, path::Path};
 
 const CONFIG_DIR: &str = "/etc/xen";
 const VDI_DIR: &str = "/var/lib/xen/images";
-
-fn prompt(message: &str) -> io::Result<String> {
-    print!("{message}");
-    io::stdout().flush()?;
-
-    let mut input = String::new();
-
-    if io::stdin().read_line(&mut input)? == 0 {
-        return Err(io::Error::new(
-            io::ErrorKind::UnexpectedEof,
-            "Input closed",
-        ));
-    }
-
-    Ok(input.trim().to_owned())
-}
 
 fn number(label: &str, default: u32) -> io::Result<u32> {
     loop {
@@ -52,18 +28,12 @@ fn valid_name(name: &str) -> bool {
         && name.len() <= 63
         && name != "Domain-0"
         && name.as_bytes()[0].is_ascii_alphanumeric()
-        && name.bytes().all(|c| {
-            c.is_ascii_alphanumeric() || c == b'-' || c == b'_'
-        })
+        && name
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
 }
 
-fn domain_config(
-    name: &str,
-    memory: u32,
-    vcpus: u32,
-    disk: &str,
-    iso: Option<&Path>,
-) -> String {
+fn domain_config(name: &str, memory: u32, vcpus: u32, disk: &str, iso: Option<&Path>) -> String {
     let mut disks = vec![format!(
         "    \"format=qcow2,backendtype=qdisk,\
          vdev=hda,access=rw,target={disk}\""
@@ -78,11 +48,7 @@ fn domain_config(
     }
 
     let boot = if iso.is_some() { "dc" } else { "c" };
-    let reboot = if iso.is_some() {
-        "destroy"
-    } else {
-        "restart"
-    };
+    let reboot = if iso.is_some() { "destroy" } else { "restart" };
 
     format!(
         r#"name = "{name}"
@@ -125,12 +91,8 @@ pub fn create_kali(runner: &CommandRunner) -> io::Result<()> {
     let config = format!("{CONFIG_DIR}/{name}.cfg");
     let disk = format!("{VDI_DIR}/{name}.qcow2");
 
-    if Path::new(&config).try_exists()?
-        || Path::new(&disk).try_exists()?
-    {
-        return Err(io::Error::other(
-            "Machine or virtual disk already exists",
-        ));
+    if Path::new(&config).try_exists()? || Path::new(&disk).try_exists()? {
+        return Err(io::Error::other("Machine or virtual disk already exists"));
     }
 
     let memory = number("Memory (MiB)", 3072)?;
@@ -156,12 +118,12 @@ pub fn create_kali(runner: &CommandRunner) -> io::Result<()> {
 
     let running = runner.checked("sudo", &["xl", "list"])?;
 
-    if running.lines().skip(1).any(|line| {
-        line.split_whitespace().next() == Some(name.as_str())
-    }) {
-        return Err(io::Error::other(
-            "A running domain already uses this name",
-        ));
+    if running
+        .lines()
+        .skip(1)
+        .any(|line| line.split_whitespace().next() == Some(name.as_str()))
+    {
+        return Err(io::Error::other("A running domain already uses this name"));
     }
 
     let staging = fs::canonicalize(".sensitive")?
@@ -209,7 +171,9 @@ pub fn create_kali(runner: &CommandRunner) -> io::Result<()> {
             "root",
             "-m",
             "0644",
-            persistent_config.to_str().unwrap(),
+            persistent_config
+                .to_str()
+                .ok_or_else(|| io::Error::other("Invalid persistent configuration path"))?,
             &config,
         ],
     )?;
@@ -221,7 +185,9 @@ pub fn create_kali(runner: &CommandRunner) -> io::Result<()> {
         &[
             "xl",
             "create",
-            installer_config.to_str().unwrap(),
+            installer_config
+                .to_str()
+                .ok_or_else(|| io::Error::other("Invalid installer configuration path"))?,
         ],
     )?;
 
