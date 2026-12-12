@@ -10,6 +10,12 @@ use std::{
 
 static SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
+pub struct LoggedOutput {
+    pub output: Output,
+    pub stdout_path: PathBuf,
+    pub stderr_path: PathBuf,
+}
+
 pub struct CommandRunner {
     log_dir: PathBuf,
 }
@@ -33,7 +39,7 @@ impl CommandRunner {
         Ok(Self { log_dir })
     }
 
-    pub fn run(&self, program: &str, args: &[&str]) -> io::Result<Output> {
+    fn execute(&self, program: &str, args: &[&str]) -> io::Result<LoggedOutput> {
         let timestamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_err(io::Error::other)?
@@ -49,11 +55,14 @@ impl CommandRunner {
             program.replace('/', "_")
         );
 
+        let stdout_path = self.log_dir.join("stdout").join(&filename);
+
+        let stderr_path = self.log_dir.join("stderr").join(&filename);
+
         let output = Command::new(program).args(args).output()?;
 
-        fs::write(self.log_dir.join("stdout").join(&filename), &output.stdout)?;
-
-        fs::write(self.log_dir.join("stderr").join(&filename), &output.stderr)?;
+        fs::write(&stdout_path, &output.stdout)?;
+        fs::write(&stderr_path, &output.stderr)?;
 
         let mut metadata = OpenOptions::new()
             .create(true)
@@ -66,20 +75,35 @@ impl CommandRunner {
             filename, program, args, output.status
         )?;
 
-        Ok(output)
+        Ok(LoggedOutput {
+            output,
+            stdout_path,
+            stderr_path,
+        })
     }
 
-    pub fn checked(&self, program: &str, args: &[&str]) -> io::Result<String> {
-        let output = self.run(program, args)?;
+    pub fn run(&self, program: &str, args: &[&str]) -> io::Result<Output> {
+        Ok(self.execute(program, args)?.output)
+    }
 
-        if !output.status.success() {
+    pub fn run_logged(&self, program: &str, args: &[&str]) -> io::Result<LoggedOutput> {
+        let result = self.execute(program, args)?;
+
+        if !result.output.status.success() {
             return Err(io::Error::other(format!(
-                "{}: {}",
+                "{}: {}\nDiagnostics: {}",
                 program,
-                String::from_utf8_lossy(&output.stderr).trim()
+                String::from_utf8_lossy(&result.output.stderr).trim(),
+                result.stderr_path.display()
             )));
         }
 
-        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+        Ok(result)
+    }
+
+    pub fn checked(&self, program: &str, args: &[&str]) -> io::Result<String> {
+        let result = self.run_logged(program, args)?;
+
+        Ok(String::from_utf8_lossy(&result.output.stdout).into_owned())
     }
 }

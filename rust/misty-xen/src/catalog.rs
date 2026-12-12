@@ -47,10 +47,10 @@ fn configured_name(path: &Path) -> io::Result<String> {
             let value = value.trim();
 
             for quote in ['"', '\''] {
-                if let Some(rest) = value.strip_prefix(quote) {
-                    if let Some((name, _)) = rest.split_once(quote) {
-                        return Ok(name.to_owned());
-                    }
+                if let Some(rest) = value.strip_prefix(quote)
+                    && let Some((name, _)) = rest.split_once(quote)
+                {
+                    return Ok(name.to_owned());
                 }
             }
         }

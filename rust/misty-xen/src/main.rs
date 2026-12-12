@@ -1,5 +1,6 @@
 mod catalog;
 mod command;
+mod distribution;
 mod xen;
 
 use command::CommandRunner;
@@ -156,9 +157,10 @@ fn main() -> io::Result<()> {
 
         let result = match prompt("\nSelection: ")?.to_lowercase().as_str() {
             "1" => manage_domains(&runner),
+            "3" => distribution::kali_weekly(&runner).map(|_| ()),
             "5" => manage_services(&runner),
 
-            "2" | "3" | "4" => {
+            "2" | "4" => {
                 println!("Not implemented");
                 Ok(())
             }
