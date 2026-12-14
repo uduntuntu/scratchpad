@@ -1,0 +1,9 @@
+.sensitive/
+inspect.sh
+__pycache__/
+*.pyc
+venv/
+.venv/
+target/
+credentials.json
+token.json
