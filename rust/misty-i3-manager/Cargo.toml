@@ -1,0 +1,7 @@
+[package]
+name = "misty-i3-manager"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+i3_ipc = "0.16.0"
