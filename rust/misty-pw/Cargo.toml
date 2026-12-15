@@ -1,0 +1,12 @@
+[package]
+name = "misty-pw"
+version = "0.1.0"
+edition = "2024"
+license = "0BSD"
+publish = false
+
+[dependencies]
+sha3 = "0.10.8"
+
+[profile.release]
+strip = true
