@@ -1,6 +1,6 @@
-# Misty Debug Proxy
+# Misty API Debug Proxy
 
-A small Rust application for inspecting HTTP API requests and responses during on-demand debugging.
+An on-demand HTTP proxy for inspecting API requests and responses.
 
 ## Run
 
@@ -8,20 +8,19 @@ A small Rust application for inspecting HTTP API requests and responses during o
 cargo run --release
 ```
 
-Enter the upstream URL, authentication method, listen address and debug proxy credentials when prompted. The default listen address is `127.0.0.1:40110`.
+Enter the API endpoint, optional authentication header and listen address. The default listen address is `127.0.0.1:40110`.
 
-Upstream authentication supports Bearer tokens, Basic Auth and custom credential headers. Unauthenticated upstream requests are also supported.
+For a Bearer token, enter `Authorization` as the header name and `Bearer <token>` as its value.
 
 ## Usage
 
-Open the listen address in a browser and sign in. The page shows the request and response. You can also send requests directly to the proxy:
+```sh
+curl -H 'Content-Type: application/json' --data-binary @request.json \
+  http://127.0.0.1:40110/
+```
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/` | Debug view |
-| POST | `/inspect` | Send a request and inspect the response |
-| GET | `/last` | Retrieve the last exchange |
+POST forwards the body to the configured endpoint and returns the upstream status and response body. The proxy does not parse the payload or follow redirects. It requests uncompressed responses for the monitor. Connection-specific headers are removed; the configured authentication header takes precedence.
 
-The proxy uses the configured upstream origin and does not follow redirects. It prints each exchange to the terminal. Known credential headers are redacted; request and response bodies may still contain secrets.
+GET shows the last completed exchange. Refresh the page to see new results. Bodies are also printed to the terminal and buffered in memory. Non-UTF-8 data is displayed as text with replacement characters, but forwarded unchanged.
 
-Use HTTPS when exposing the proxy over a network. Stop the process with Ctrl+C when finished.
+The proxy itself has no authentication. Anyone with access can use the configured upstream credentials indirectly and view the last exchange. Keep it on a trusted network and stop it when finished.
