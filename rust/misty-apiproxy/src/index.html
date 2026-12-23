@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Misty Debug Proxy</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; margin: 24px; max-width: 1000px; }
+    h1 { font-size: 1.3rem; overflow-wrap: anywhere; }
+    label { display: block; margin-top: 10px; }
+    input, textarea, button { font: inherit; }
+    textarea, input.path { width: 100%; box-sizing: border-box; }
+    textarea, pre { font-family: monospace; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px; border: 1px solid #999; }
+    button { margin-top: 10px; }
+    #status { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>{{ENDPOINT}}</h1>
+  <h2>Request</h2>
+  <form id="request-form">
+    <label>HTTP method <input id="method" value="POST" required></label>
+    <label>Path or query (empty = configured endpoint) <input id="path" class="path"></label>
+    <label>Headers (one name: value per line)<textarea id="headers" rows="3"></textarea></label>
+    <label>Body<textarea id="body" rows="7" spellcheck="false"></textarea></label>
+    <button id="send" type="submit">Send request</button>
+  </form>
+  <p id="status" role="status"></p>
+  <pre id="request-output">No request yet.</pre>
+  <h2>Response</h2>
+  <pre id="response-output">No response yet.</pre>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const endpoint = (name) => {
+      const url = new URL(location.href);
+      url.pathname = url.pathname.replace(/\/$/, '') + '/' + name;
+      url.search = ''; url.hash = '';
+      return url;
+    };
+    const display = exchange => {
+      if (!exchange) return;
+      $('request-output').textContent = JSON.stringify(exchange.request, null, 2);
+      $('response-output').textContent = JSON.stringify(exchange.response, null, 2);
+    };
+    async function refresh() {
+      try {
+        const r = await fetch(endpoint('last'), {cache:'no-store', credentials:'same-origin'});
+        if (r.ok) display(await r.json());
+      } catch (_) { /* A stopped proxy is reported on the next explicit request. */ }
+    }
+    $('request-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      $('send').disabled = true; $('status').textContent = 'Sending…';
+      try {
+        const headers = $('headers').value.split(/\r?\n/).filter(line => line.trim()).map(line => {
+          const i = line.indexOf(':');
+          if (i < 1) throw new Error('Each header must use name: value');
+          return {name: line.slice(0, i).trim(), value: line.slice(i+1).trim()};
+        });
+        const body = $('body').value;
+        const r = await fetch(endpoint('inspect'), {
+          method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({method:$('method').value, path:$('path').value, headers, body: body === '' ? null : body})
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || `Proxy HTTP ${r.status}`);
+        display(data); $('status').textContent = data.response.error ? 'Upstream request failed' : `Upstream HTTP ${data.response.status}`;
+      } catch (e) { $('status').textContent = String(e); }
+      finally { $('send').disabled = false; }
+    });
+    refresh(); setInterval(refresh, 2000);
+  </script>
+</body>
+</html>
